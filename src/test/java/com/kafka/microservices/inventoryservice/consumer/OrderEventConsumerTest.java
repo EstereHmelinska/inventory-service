@@ -11,15 +11,22 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.time.LocalDateTime;
+import java.util.Random;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 
 @ExtendWith({OutputCaptureExtension.class, MockitoExtension.class})
 class OrderEventConsumerTest {
     @Mock
     private InventoryService inventoryService;
+
+    @Mock
+    private Random random;
 
     private static final Long phoneCustomerId = 17L;
     private static final String phoneProduct = "Phone";
@@ -33,7 +40,7 @@ class OrderEventConsumerTest {
 
     @BeforeEach
     void setUp() {
-        orderEventConsumer = new OrderEventConsumer(inventoryService);
+        orderEventConsumer = new OrderEventConsumer(inventoryService, random);
     }
 
     @Test
@@ -46,6 +53,7 @@ class OrderEventConsumerTest {
                 phoneQuantity,
                 LocalDateTime.now()
         );
+        when(random.nextBoolean()).thenReturn(false);
 
         //Act
         orderEventConsumer.consumeOrderCreatedEvent(event);
@@ -70,6 +78,7 @@ class OrderEventConsumerTest {
                 headphonesQuantity,
                 LocalDateTime.now()
         );
+        when(random.nextBoolean()).thenReturn(false);
 
         //Act
         orderEventConsumer.consumeOrderCreatedEvent(event);
@@ -79,5 +88,28 @@ class OrderEventConsumerTest {
         assertTrue(output.getOut().contains(event.orderId().toString()));
         assertTrue(output.getOut().contains("Product: " + headphonesProduct));
         assertTrue(output.getOut().contains("Quantity: " + headphonesQuantity));
+    }
+
+    @Test
+    void consumeOrderCreatedEvent_shouldThrowExceptionWhenRandomCheckFails(CapturedOutput output){
+        //Arrange
+        OrderCreatedEvent event = new OrderCreatedEvent(
+                UUID.randomUUID(),
+                phoneCustomerId,
+                phoneProduct,
+                phoneQuantity,
+                LocalDateTime.now()
+        );
+        when(random.nextBoolean()).thenReturn(true);
+
+        //Act&Assert
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> orderEventConsumer.consumeOrderCreatedEvent(event));
+        assertTrue(exception.getMessage().contains("Simulated random processing failure"));
+
+        //Verify
+        verify(inventoryService, never()).checkInventory(event);
+
+        //Assert
+        assertTrue(output.getOut().contains("Simulated temporary failure while processing order " + event.orderId()));
     }
 }
