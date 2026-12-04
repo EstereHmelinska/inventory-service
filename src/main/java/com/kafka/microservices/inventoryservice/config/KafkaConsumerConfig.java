@@ -28,7 +28,7 @@ public class KafkaConsumerConfig {
                         record.offset(),
                         exception), new FixedBackOff(1000L, FixedBackOff.UNLIMITED_ATTEMPTS)
         );
-        defaultErrorHandler.addNotRetryableExceptions(IllegalAccessException.class); //so we don't retry invalid quantity exceptions
+        defaultErrorHandler.addNotRetryableExceptions(IllegalArgumentException.class); //so we don't retry invalid quantity exceptions
         return defaultErrorHandler;
     }
 }

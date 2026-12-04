@@ -21,6 +21,7 @@ public class OrderEventConsumer {
     public OrderEventConsumer(InventoryService inventoryService){
         this(inventoryService, new Random());
     }
+
     public OrderEventConsumer(InventoryService inventoryService, Random random) {
         this.inventoryService = inventoryService;
         this.random = random;
