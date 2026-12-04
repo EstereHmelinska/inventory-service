@@ -20,13 +20,15 @@ public class KafkaConsumerConfig {
 
     @Bean
     public DefaultErrorHandler kafkaErrorHandler() {
-        return new DefaultErrorHandler(
+        DefaultErrorHandler defaultErrorHandler = new DefaultErrorHandler(
                 (record, exception) -> log.error(
                         "Skipping message from topic {} partition {} offset {} due to processing error",
                         record.topic(),
                         record.partition(),
                         record.offset(),
-                        exception), new FixedBackOff(1000L, 2L)
+                        exception), new FixedBackOff(1000L, FixedBackOff.UNLIMITED_ATTEMPTS)
         );
+        defaultErrorHandler.addNotRetryableExceptions(IllegalArgumentException.class); //so we don't retry invalid quantity exceptions
+        return defaultErrorHandler;
     }
 }
