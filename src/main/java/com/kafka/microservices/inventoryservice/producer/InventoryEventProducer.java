@@ -4,7 +4,10 @@ import com.kafka.microservices.inventoryservice.dto.InventoryResultEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
+
+import java.util.concurrent.CompletableFuture;
 
 @Component
 public class InventoryEventProducer {
@@ -17,16 +20,19 @@ public class InventoryEventProducer {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    public void publishInventoryResult(InventoryResultEvent event) {
+    public CompletableFuture<SendResult<String, InventoryResultEvent>> publishInventoryResult(InventoryResultEvent event) {
+        CompletableFuture<SendResult<String, InventoryResultEvent>> future =
         kafkaTemplate.send(
                 TOPIC,
                 event.orderId().toString(),
-                event).whenComplete((result, exception) -> {
+                event);
+        future.whenComplete((result, exception) -> {
                     if (exception != null) {
                         log.error("Failed to publish inventory result for order {}", event.orderId(), exception);
                     } else {
                         log.info("Published inventory result for order {}", event.orderId());
                     }
         });
+        return future;
     }
 }
